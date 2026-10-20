@@ -5,7 +5,7 @@ using ReportsWeb.Sample;
 using Pao.Reports.Web;
 using System.Net;
 var builder = WebApplication.CreateBuilder(args);
-builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 32 * 1024 * 1024);
+builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 64 * 1024 * 1024);
 var app = builder.Build();
 var repo = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "../../.."));
 var resources = Environment.GetEnvironmentVariable("REPORTS_RESOURCE_ROOT") ?? Path.Combine(repo, "samples/php/resources");
@@ -47,7 +47,7 @@ app.Use(async (ctx, next) =>
         };
         await ctx.Response.WriteAsJsonAsync(new
         {
-            error = ctx.Response.StatusCode == 400 ? "印刷データ・操作・画像を確認してください。" : ctx.Response.StatusCode == 413 ? "印刷データは32MiB以内にしてください。" : "帳票を処理できませんでした。接続先を確認してください。"
+            error = ctx.Response.StatusCode == 400 ? "印刷データ・操作・画像を確認してください。" : ctx.Response.StatusCode == 413 ? "印刷データは64MiB以内にしてください。" : "帳票を処理できませんでした。接続先を確認してください。"
         });
         app.Logger.LogWarning("Report operation failed ({Type})", e.GetType().Name);
     }
@@ -197,7 +197,7 @@ foreach (var endpoint in new[] {
 app.Run();
 static async Task<byte[]> BoundedRead(Stream stream, CancellationToken token)
 {
-    const int max = 32 * 1024 * 1024;
+    const int max = 64 * 1024 * 1024;
     using var output = new MemoryStream();
     var buffer = new byte[65536];
     int n;

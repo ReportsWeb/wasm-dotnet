@@ -43,6 +43,13 @@ public sealed class SampleCatalog(string resources, string connectionString, Fun
         if (sample == "quick-start")
             p
                 .SetValue("Text2", "Webブラウザで作った\n印刷データです。");
+        // 名刺は 5 段。繰返しの物体は、何も書かないと 1 段目にしか描かない（原本と同じ、D-37）。
+        // 各段に定義の文字をそのまま書く。
+        if (sample == "business-card")
+            foreach (var o in Definition(sample)["Objects"]!.AsArray().OfType<JsonObject>())
+                for (int i = 0; i < Repeat(o); i++)
+                    p
+                        .SetValue(S(o, "Name"), S(o, "Text"), i);
         return p
             .PageEnd();
     }
@@ -67,7 +74,7 @@ public sealed class SampleCatalog(string resources, string connectionString, Fun
                 p
                     .SetValue("行番号", n, i)
                     .SetValue("10倍数", n * 10, i)
-                    .SetValue("横線", "", i);
+                    .DrawObject("横線", i); // 罫線・枠は値を書かずに描く（"" を書くと描かない。原本と同じ、D-33）
                 // 100で割り切れる値だけ、この行の文字色を青にする。
                 if ((n * 10) % 100 == 0) p.ChangeAttributes("10倍数", A(("foreground", "#FF0000FF")), i);
             }
@@ -96,10 +103,10 @@ public sealed class SampleCatalog(string resources, string connectionString, Fun
                     .SetValue("郵便番号", v.ElementAtOrDefault(0) ?? "", i)
                     .SetValue("市区町村", v.ElementAtOrDefault(1) ?? "", i)
                     .SetValue("住所", v.ElementAtOrDefault(2) ?? "", i)
-                    .SetValue("横罫線", "", i);
+                    .DrawObject("横罫線", i);
                 if (page >= 5 && i % 2 == 1)
                     p
-                        .SetValue("網掛け", "", i);
+                        .DrawObject("網掛け", i);
             }
             if (page < 5)
             {
@@ -136,9 +143,11 @@ public sealed class SampleCatalog(string resources, string connectionString, Fun
                 .SetValue("フッタ合計", Number(S(h, "合計金額")));
             for (int i = 0; i <= 6; i++)
                 foreach (var n in new[] {
- "品番白", "品名白", "数量白", "単価白", "金額白", "品番青", "品名青", "数量青", "単価青", "金額青" })
+ "品番白", "品名白", "数量白", "単価白", "金額白", "品番青", "品名青", "数量青", "単価青", "金額青",
+ // 品名青・単価青と同じ位置の帯。何も書かないと 1 行目にしか描かない（D-37）。
+ "Square5", "Square10" })
                     p
-                        .SetValue(n, "", i);
+                        .DrawObject(n, i);
             int row = 0;
             foreach (var r in Match(details, "見積番号", S(h, "見積番号")))
             {
@@ -182,8 +191,8 @@ public sealed class SampleCatalog(string resources, string connectionString, Fun
             for (int i = 0; i < maxH; i++)
             {
                 p
-                    .SetValue("hLine", "", i)
-                    .SetValue("LineRect", "", i);
+                    .DrawObject("hLine", i)
+                    .DrawObject("LineRect", i);
                 if (i == 0)
                     p
                         .ChangeAttributes("hLine", A(("borderWidth", 0.5 * px)), i);
@@ -206,7 +215,7 @@ public sealed class SampleCatalog(string resources, string connectionString, Fun
             for (int j = 0; j <= maxV; j++)
             {
                 p
-                    .SetValue("vLine", "", j)
+                    .DrawObject("vLine", j)
                     .ChangeAttributes("vLine", A(("x", j < maxV ? xs[j] : next)), j);
                 if (j == 0 || j == maxV)
                     p
@@ -220,14 +229,17 @@ public sealed class SampleCatalog(string resources, string connectionString, Fun
             int row = 1;
             foreach (var r in Match(details, "請求番号", S(h, "請求番号")))
             {
-                long amount = long.Parse(S(r, "数量")) * long.Parse(S(r, "単価"));
-                total += amount;
+                long quantity = Convert.ToInt64(double.Parse(S(r, "数量"), CultureInfo.InvariantCulture));
+                double unitPrice = double.Parse(S(r, "単価"), CultureInfo.InvariantCulture);
+                long roundedUnitPrice = Convert.ToInt64(unitPrice);
+                long amount = checked(quantity * roundedUnitPrice);
+                total = checked(total + amount);
                 p
                     .SetValue("field1", S(r, "品番"), row)
                     .SetValue("field2", S(r, "品名"), row)
                     .SetValue("field3", S(r, "数量"), row)
-                    .SetValue("field4", Number(S(r, "単価")), row)
-                    .SetValue("field5", Number(amount), row);
+                    .SetValue("field4", unitPrice.ToString("N0", CultureInfo.InvariantCulture), row)
+                    .SetValue("field5", amount.ToString("N0", CultureInfo.InvariantCulture), row);
                 row++;
             }
             double tax = total * 0.05;
@@ -238,13 +250,13 @@ public sealed class SampleCatalog(string resources, string connectionString, Fun
                 int r = maxH - 3 + k;
                 p
                     .SetValue("field4", totals[k], r)
-                    .SetValue("field5", Number(amounts[k]), r)
+                    .SetValue("field5", amounts[k].ToString("N0", CultureInfo.InvariantCulture), r)
                     .ChangeAttributes("field4", A(("fontSize", 16), ("bold", true), ("horizontalAlignment", "Center")), r);
             }
             p
-                .SetValue("txtTotal", Number(total + tax))
+                .SetValue("txtTotal", (total + tax).ToString("N0", CultureInfo.InvariantCulture))
                 .ChangeAttributes("hLine", A(("strokeStyle", "Double")), maxH - 3)
-                .SetValue("hLine", "", maxH)
+                .DrawObject("hLine", maxH)
                 .ChangeAttributes("hLine", A(("borderWidth", 0.5 * px)), maxH)
                 .PageEnd();
         }
@@ -255,39 +267,43 @@ public sealed class SampleCatalog(string resources, string connectionString, Fun
         var big = Rows("products", 1).ToDictionary(r => S(r, "大分類コード"), r => S(r, "大分類名称"));
         var small = Rows("products", 2).ToDictionary(r => S(r, "大分類コード") + ":" + S(r, "小分類コード"), r => S(r, "小分類名称"));
         var stream = new List<Dictionary<string, string>>();
-        string? pb = null, ps = null;
+        string? pb = null, ps = null, pbn = null, psn = null;
         int bc = 0, sc = 0;
         foreach (var r in Rows("products", 3))
         {
-            var bn = big.GetValueOrDefault(S(r, "大分類コード"), "");
-            var sn = small.GetValueOrDefault(S(r, "大分類コード") + ":" + S(r, "小分類コード"), "");
-            if (ps != null && ps != sn)
+            var bk = S(r, "大分類コード");
+            var sk = bk + ":" + S(r, "小分類コード");
+            var bn = big.GetValueOrDefault(bk, "");
+            var sn = small.GetValueOrDefault(sk, "");
+            if (ps != null && ps != sk)
             {
-                stream.Add(Subtotal("small", ps, sc));
+                stream.Add(Subtotal("small", psn!, sc));
                 sc = 0;
             }
-            if (pb != null && pb != bn)
+            if (pb != null && pb != bk)
             {
-                stream.Add(Subtotal("big", pb, bc));
+                stream.Add(Subtotal("big", pbn!, bc));
                 bc = 0;
             }
             stream.Add(new()
             {
-                ["大分類"] = pb == bn ? "" : bn,
-                ["小分類"] = ps == sn ? "" : sn,
+                ["大分類"] = pb == bk ? "" : bn,
+                ["小分類"] = ps == sk ? "" : sn,
                 ["品番"] = S(r, "品番"),
                 ["品名"] = S(r, "品名"),
                 ["kind"] = "detail"
             });
-            pb = bn;
-            ps = sn;
+            pb = bk;
+            ps = sk;
+            pbn = bn;
+            psn = sn;
             bc++;
             sc++;
         }
         if (ps != null)
-            stream.Add(Subtotal("small", ps, sc));
+            stream.Add(Subtotal("small", psn!, sc));
         if (pb != null)
-            stream.Add(Subtotal("big", pb, bc));
+            stream.Add(Subtotal("big", pbn!, bc));
         var p = new PrintData().SetDefinition(Definition("products"));
         foreach (var chunk in stream.Chunk(20))
         {
@@ -304,7 +320,7 @@ public sealed class SampleCatalog(string resources, string connectionString, Fun
  "枠_大分類", "枠_小分類", "枠_品番", "枠_品名" })
                 {
                     p
-                        .SetValue(n, "", i);
+                        .DrawObject(n, i);
                     if (r["kind"] != "detail")
                         p
                             .ChangeAttributes(n, A(("background", r["kind"] == "small" ? "#FFFFFFE0" : "#FFFFB6C1"), ("fillEnabled", true), ("fillStyle", "Solid")), i);
