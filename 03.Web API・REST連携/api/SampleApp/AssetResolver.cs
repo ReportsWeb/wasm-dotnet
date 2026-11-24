@@ -52,7 +52,8 @@ public sealed class AssetResolver(string resources, string assetBase, IEnumerabl
                         var name = text[prefix.Length..];
                         o[key] = "data:image/" + (name.EndsWith(".jpg") ? "jpeg" : "png") + ";base64," + Convert.ToBase64String(Read(name));
                     }
-                    else if (key == "ImagePath" && !string.IsNullOrWhiteSpace(text) && !text.StartsWith("data:image/", StringComparison.Ordinal))
+                    else if (key == "ImagePath" && !string.IsNullOrWhiteSpace(text) && !text.StartsWith("data:image/", StringComparison.Ordinal)
+                        && !text.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !text.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) // OP-IMGSRC：URL はそのままエンジンへ
                         throw new ArgumentException("External image not registered.");
                 }
                 else if (value != null)
