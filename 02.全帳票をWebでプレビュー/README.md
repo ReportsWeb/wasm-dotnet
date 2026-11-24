@@ -37,7 +37,7 @@ dotnet、database、engineが `Up`（起動中）になっていることを確�
 
 このURLは、お使いのパソコン内で今起動したサーバーの入口です。公開デモサイトではないため、起動前にURLだけ開いても動きません。ポートを外部へ開放する設定も不要です。
 
-同梱の `.\Start.ps1`（Windows）／`sh start.sh`（macOS・Linux）でも、上と同じDockerコマンドを実行できます。
+同じフォルダーの `.\Start.ps1`（Windows）／`sh start.sh`（macOS・Linux）でも、上と同じDockerコマンドを実行できます。
 
 ## 3. 画面で確かめる
 
@@ -73,7 +73,7 @@ C#はDockerイメージのビルド時にコンパイルされます。ソース
 |場所|役割|
 |---|---|
 |`SampleApp/SampleCatalog.cs`|帳票を作る中心部分。`Invoice()`は請求書、`Estimate()`は見積書、`Rows()`はSQLによるデータ取得|
-|`ReportData/PrintData.cs`|値、明細、ページを印刷データへまとめる.NET / C#クラス|
+|NuGet パッケージ [`Reports.Web`](https://www.nuget.org/packages/Reports.Web) の `PrintData`|値、明細、ページを印刷データへまとめる.NET / C#クラス|
 |`SampleApp/Program.cs`|HTTP要求を受け、印刷データ・PDFを返す入口|
 |`resources/definitions/`|帳票ごとのデザイン（PREPDJ）|
 |`resources/images/`|角印などの画像|
@@ -81,7 +81,7 @@ C#はDockerイメージのビルド時にコンパイルされます。ソース
 |`compose.yaml`|このサンプルで起動するサービスと接続先|
 |`Dockerfile`|.NET / C#の実行環境の作り方|
 
-まず`SampleCatalog.cs`の`Invoice()`を読み、分からない呼び出しを`PrintData.cs`で調べてください。データ取得を調べる場合は`Rows()`を読みます。
+まず`SampleCatalog.cs`の`Invoice()`を読み、分からない呼び出しをNuGet パッケージ `Reports.Web` の `PrintData`で調べてください。データ取得を調べる場合は`Rows()`を読みます。
 
 デザインは`resources/definitions/invoice.prepdj`をReports Webデザイナーで開いて編集できます。保存先をこのファイルに戻し、第4節のDockerコマンドで再ビルドしてから帳票をもう一度読み込みます。請求書は.NET / C#側でも明細の色や幅を指定しているため、それらの変更は`Invoice()`も確認してください。
 
@@ -111,7 +111,7 @@ docker compose down --volumes
 
 このサンプルのコンテナーとネットワーク、試用中のDBデータを削除します。編集した.NET / C#や帳票定義は消えません。別の01・02・03は停止しません。次に起動すると同じ初期データが自動で入ります。DBを残して一時停止するだけなら`docker compose stop`を使います。
 
-同梱の `.\Stop.ps1`／`sh stop.sh`でも同じ操作ができます。
+同じフォルダーの `.\Stop.ps1`／`sh stop.sh`でも同じ操作ができます。
 
 ### サンプル用イメージも削除して、最初から試す
 
