@@ -106,7 +106,7 @@ public sealed class SampleCatalog(string resources, string connectionString, Fun
                     .DrawObject("横罫線", i);
                 if (page >= 5 && i % 2 == 1)
                     p
-                        .DrawObject("網掛け", i);
+                        .DrawObject("網掛け", i / 2);
             }
             if (page < 5)
             {
